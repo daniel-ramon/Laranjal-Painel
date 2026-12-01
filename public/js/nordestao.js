@@ -4,6 +4,12 @@ document.getElementById('side').innerHTML = sidebar('nordestao');
 function pad2(n) { return String(n).padStart(2, '0'); }
 function isoHoje() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function isoPrimeiroDia() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-01'; }
+function fmtDataHora(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 let INI = isoPrimeiroDia();
 let FIM = isoHoje();
 let DADOS = null;
@@ -173,6 +179,30 @@ async function enviarArquivos(fileList) {
   await carregar();   // reprocessa a pasta e atualiza a contagem/KPIs/títulos
 }
 
+async function buscarEmails() {
+  const st = document.getElementById('upStatus');
+  const btn = document.getElementById('mailBtn');
+  btn.disabled = true;
+  st.className = 'up-status'; st.textContent = 'Buscando e-mails…';
+  try {
+    const resp = await fetch('/api/nordestao/email/sincronizar', { method: 'POST' });
+    const j = await resp.json().catch(() => ({ ok: false, erro: 'resposta inválida' }));
+    if (!resp.ok || !j.ok) throw new Error(j.erro || ('HTTP ' + resp.status));
+    const n = (j.baixados || []).length;
+    await carregar();   // reprocessa a pasta e atualiza KPIs/títulos/contagem
+    const proc = (DADOS && DADOS.fonte && DADOS.fonte.arquivos) ? DADOS.fonte.arquivos.length : 0;
+    st.className = 'up-status ok';
+    st.textContent = n
+      ? `✓ ${n} arquivo(s) adicionado(s) · ${proc} processado(s) na pasta`
+      : `✓ nenhum arquivo novo · ${proc} processado(s) na pasta`;
+  } catch (e) {
+    st.className = 'up-status err'; st.textContent = '✗ ' + e.message;
+  }
+  btn.disabled = false;
+  if (st._t) clearTimeout(st._t);
+  st._t = setTimeout(() => { st.textContent = ''; st.className = 'up-status'; }, 8000);
+}
+
 async function carregar() {
   document.getElementById('dtIni').value = INI;
   document.getElementById('dtFim').value = FIM;
@@ -183,6 +213,8 @@ async function carregar() {
   document.getElementById('fonte').textContent = f.ok
     ? `● ${fmtNum(nArq)} documento(s) na pasta`
     : '● sem arquivo de adiantamento';
+  const dataAtual = fmtDataHora(f.atualizadoEm);
+  document.getElementById('fonteAtual').textContent = dataAtual ? `· atualizado em ${dataAtual}` : '';
   preencherLojas();
   render();
 }
@@ -200,6 +232,7 @@ document.getElementById('dtIni').addEventListener('change', aplicarDatas);
 document.getElementById('dtFim').addEventListener('change', aplicarDatas);
 document.getElementById('lojaSel').addEventListener('change', (e) => { LOJA = e.target.value; if (DADOS) render(); });
 document.getElementById('busca').addEventListener('input', (e) => { BUSCA = e.target.value.trim(); if (DADOS) render(); });
+document.getElementById('mailBtn').addEventListener('click', () => { buscarEmails(); });
 document.getElementById('upBtn').addEventListener('click', () => document.getElementById('upFile').click());
 document.getElementById('upFile').addEventListener('change', (e) => {
   const files = e.target.files;

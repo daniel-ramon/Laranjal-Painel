@@ -119,6 +119,16 @@ app.post('/api/nordestao/upload', express.raw({ type: '*/*', limit: '30mb' }), (
   }
 });
 
+// Busca os e-mails do financeiro do Nordestão (IMAP) e baixa os anexos .xlsx
+// novos para a pasta de adiantamentos — substitui o upload manual.
+app.post('/api/nordestao/email/sincronizar', async (req, res) => {
+  try {
+    res.json(await adiantamentos.sincronizarEmail());
+  } catch (e) {
+    res.status(500).json({ ok: false, baixados: [], verificados: 0, erro: String(e.message || e) });
+  }
+});
+
 // ===== Vendas (saídas das 5 frutas por DTMOV; AK filial 02 + JRF filial 01) =====
 app.get('/api/vendas', async (req, res) => {
   try {

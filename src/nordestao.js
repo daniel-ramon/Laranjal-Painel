@@ -137,6 +137,7 @@ async function listar(iniISO, fimISO) {
     fonte: {
       ok: ad && ad.ok, min: minRef, max: ad ? ad.max : null, count: ad ? ad.count : 0,
       arquivos: ad ? ad.arquivos : [], erro: ad ? ad.erro : null,
+      atualizadoEm: adiant.ultimaAtualizacao(),
     },
   };
 }

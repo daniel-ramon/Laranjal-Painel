@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { PYTHON_BIN, NORDESTAO } = require('./config');
+const { PYTHON_BIN, NORDESTAO, ADIANT_EMAIL } = require('./config');
 
 const SCRIPT = path.join(__dirname, '..', 'tools', 'read_adiantamentos.py');
 
@@ -45,6 +45,22 @@ function assinaturaPasta() {
   }
 }
 
+// Data/hora da última modificação entre os .xlsx da pasta (ISO) ou null se vazia.
+function ultimaAtualizacao() {
+  try {
+    const dir = NORDESTAO.pastaArquivos;
+    const nomes = fs.readdirSync(dir).filter((n) => /\.xlsx$/i.test(n) && !n.startsWith('~$'));
+    let max = 0;
+    for (const n of nomes) {
+      const st = fs.statSync(path.join(dir, n));
+      if (st.mtimeMs > max) max = st.mtimeMs;
+    }
+    return max ? new Date(max).toISOString() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // Cache invalidado por mudança na pasta; TTL longo só como rede de segurança.
 let cache = null, cacheSig = null, cacheTime = 0;
 const TTL_MS = 5 * 60 * 1000;
@@ -74,4 +90,41 @@ function salvar(nomeOriginal, buffer) {
   return base;
 }
 
-module.exports = { get, reset, salvar };
+// Busca no Gmail (IMAP) os e-mails do remetente configurado e baixa os anexos
+// .xlsx novos para a pasta de adiantamentos. Devolve { ok, baixados:[], ... }.
+// A senha de app vai pelo ambiente do processo-filho (nunca na linha de comando).
+function sincronizarEmail() {
+  return new Promise((resolve) => {
+    if (!ADIANT_EMAIL.user || !ADIANT_EMAIL.appPassword || !ADIANT_EMAIL.remetente) {
+      return resolve({
+        ok: false, baixados: [], verificados: 0,
+        erro: 'configuração de e-mail incompleta: defina ADIANT_IMAP_USER, ADIANT_IMAP_APPPASS e ADIANT_EMAIL_FROM no .env.',
+      });
+    }
+    const args = [ADIANT_EMAIL.bridge, NORDESTAO.pastaArquivos];
+    const env = Object.assign({}, process.env, {
+      PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1',
+      ADIANT_IMAP_HOST: ADIANT_EMAIL.host,
+      ADIANT_IMAP_PORT: String(ADIANT_EMAIL.port),
+      ADIANT_IMAP_USER: ADIANT_EMAIL.user,
+      ADIANT_IMAP_APPPASS: ADIANT_EMAIL.appPassword,
+      ADIANT_EMAIL_FROM: ADIANT_EMAIL.remetente,
+      ADIANT_IMAP_MAILBOX: ADIANT_EMAIL.mailbox,
+      ADIANT_EMAIL_DIAS: String(ADIANT_EMAIL.diasBusca),
+    });
+    const p = spawn(PYTHON_BIN, args, { windowsHide: true, env });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => resolve({ ok: false, baixados: [], verificados: 0, erro: 'Falha ao iniciar Python: ' + e.message }));
+    p.on('close', () => {
+      let r;
+      try { r = JSON.parse(out || '{}'); }
+      catch (e) { return resolve({ ok: false, baixados: [], verificados: 0, erro: (err.trim() || e.message) }); }
+      if (r && r.ok && Array.isArray(r.baixados) && r.baixados.length) reset(); // relê a pasta
+      resolve(r);
+    });
+  });
+}
+
+module.exports = { get, reset, salvar, sincronizarEmail, ultimaAtualizacao };

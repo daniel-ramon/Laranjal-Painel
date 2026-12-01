@@ -162,6 +162,23 @@ const ENTREGAS = {
   ],
 };
 
+// ===== Download automático dos arquivos de adiantamento por e-mail (IMAP) =====
+// O financeiro do Nordestão devolve, por e-mail, a planilha .xlsx com as notas
+// efetivamente antecipadas. Em vez de subir o arquivo na mão, o painel pode
+// buscar as mensagens de um remetente específico no Gmail (IMAP + senha de app)
+// e baixar os anexos .xlsx direto para a pasta de adiantamentos.
+// Todas as credenciais vêm do .env (nunca versionadas).
+const ADIANT_EMAIL = {
+  host: process.env.ADIANT_IMAP_HOST || 'imap.gmail.com',
+  port: parseInt(process.env.ADIANT_IMAP_PORT || '993', 10),
+  user: process.env.ADIANT_IMAP_USER || '',          // conta Gmail que recebe os e-mails
+  appPassword: process.env.ADIANT_IMAP_APPPASS || '', // senha de app (16 caracteres)
+  remetente: process.env.ADIANT_EMAIL_FROM || '',     // remetente específico do financeiro
+  mailbox: process.env.ADIANT_IMAP_MAILBOX || 'INBOX',
+  diasBusca: parseInt(process.env.ADIANT_EMAIL_DIAS || '45', 10), // janela de busca (dias)
+  bridge: path.join(__dirname, '..', 'tools', 'baixar_adiantamentos_email.py'),
+};
+
 // ===== Página Banco / Bradesco (extrato de conta corrente via API) =====
 // Reaproveita o projeto "Extrato Bradesco" copiado para dentro do painel.
 const BRADESCO_DIR = process.env.BRADESCO_DIR || path.join(__dirname, '..', 'extrato-bradesco');
@@ -293,6 +310,7 @@ module.exports = {
   PORT: parseInt(process.env.PORT || '3300', 10),
   PYTHON_BIN,
   NORDESTAO,
+  ADIANT_EMAIL,
   ENTREGAS,
   BRADESCO,
   USE_MOCK: String(process.env.USE_MOCK || 'true').toLowerCase() === 'true',
