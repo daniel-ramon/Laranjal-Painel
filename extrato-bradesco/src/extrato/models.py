@@ -247,6 +247,15 @@ def parse_extrato(
         for itens in (bloco_futuros.get("listaLancamentos") or {}).values():
             futuros.extend(_lancamento(item, Secao.FUTURO) for item in itens or [])
 
+    # Mantem apenas lancamentos dentro da janela consultada. Os blocos "ultimos"/
+    # "dia" trazem D-1/D0 (hoje) mesmo quando a consulta e de um periodo passado;
+    # sem este corte, lancamentos de hoje apareceriam num filtro de mes ja fechado
+    # (e inflariam creditos/debitos/saldo_final, que derivam desta lista).
+    lancamentos = [
+        l for l in lancamentos
+        if l.data is None or data_inicio <= l.data <= data_fim
+    ]
+
     # Ordena por data mantendo a ordem original dentro do mesmo dia (o banco ja
     # devolve os lancamentos do dia na sequencia correta de saldo).
     lancamentos.sort(key=lambda x: (x.data or date.min))
