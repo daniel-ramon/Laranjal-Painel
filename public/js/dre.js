@@ -153,58 +153,6 @@ function kpis(arv) {
   document.getElementById('kpis').innerHTML = cards.join('');
 }
 
-// ---------- gráficos (HTML/CSS, sem biblioteca) ----------
-function chartGrupos(arv) {
-  const top = arv.slice(0, 10);
-  const max = top.length ? top[0].t : 0;
-  const alvo = document.getElementById('chartGrupos');
-  if (!top.length || max <= 0) { alvo.innerHTML = '<div class="empty">Sem dados no período.</div>'; return; }
-  alvo.innerHTML = top.map((g) => {
-    const w = (g.t / max) * 100;
-    const pAk = g.t ? (g.ak / g.t) * 100 : 0;
-    return `<div class="bar-row" data-g="${g.id}" title="${esc(g.nome)}">
-      <div class="bar-lbl">${esc(g.nome)}</div>
-      <div class="bar-track"><div class="bar" style="width:${w}%">
-        <span class="seg seg-ak" style="width:${pAk}%"></span><span class="seg seg-jrf" style="width:${100 - pAk}%"></span>
-      </div></div>
-      <div class="bar-val">${fmtCurto(g.t)}</div>
-    </div>`;
-  }).join('');
-  alvo.querySelectorAll('.bar-row').forEach((r) => {
-    r.onclick = () => {
-      ABERTOS.add('g:' + r.dataset.g);
-      render();
-      const el2 = document.querySelector(`tr[data-gid="${r.dataset.g}"]`);
-      if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-  });
-}
-
-function chartSerie() {
-  const s = DADOS.serie || [];
-  const alvo = document.getElementById('chartSerie');
-  if (!s.length) { alvo.innerHTML = '<div class="empty">Sem histórico.</div>'; return; }
-  const val = (m) => (EMPRESA === 'AK' ? m.ak : EMPRESA === 'JRF' ? m.jrf : m.total);
-  const max = Math.max.apply(null, s.map(val).concat([1]));
-  const ult = s[s.length - 1];
-  document.getElementById('serieNota').textContent =
-    'o mês corrente está parcial (até ' + fmtData(DADOS.fim) + ')';
-  alvo.innerHTML = '<div class="cols">' + s.map((m, i) => {
-    const h = (val(m) / max) * 100;
-    const pAk = val(m) ? (m.ak / val(m)) * 100 : 0;
-    const parcial = i === s.length - 1 && ult.mes === String(DADOS.fim).slice(0, 7);
-    return `<div class="col" title="${mesLbl(m.mes)}: ${fmtBRL(val(m))}">
-      <div class="col-v">${fmtCurto(val(m))}</div>
-      <div class="col-bar ${parcial ? 'parcial' : ''}" style="height:${Math.max(h, 1)}%">
-        ${EMPRESA === 'TODAS'
-          ? `<div class="cseg cseg-jrf" style="height:${100 - pAk}%"></div><div class="cseg cseg-ak" style="height:${pAk}%"></div>`
-          : `<div class="cseg cseg-${EMPRESA === 'AK' ? 'ak' : 'jrf'}" style="height:100%"></div>`}
-      </div>
-      <div class="col-lbl">${mesLbl(m.mes)}</div>
-    </div>`;
-  }).join('') + '</div>';
-}
-
 // ---------- alertas ----------
 function renderAlertas() {
   const a = DADOS.analise.alertas || [];
@@ -328,25 +276,7 @@ function renderArvore(arv, total) {
     `· ${arv.length} grupo(s), ${fmtNum(qtd)} lançamento(s), ${fmtBRL(total)}`;
 }
 
-// ---------- curva ABC e bloco fora do total ----------
-function renderABC() {
-  const abc = DADOS.analise.abc;
-  // a curva vem do servidor, sempre sobre as duas empresas juntas
-  document.getElementById('abcNota').textContent =
-    `· ${abc.qtdA} de ${abc.qtdTotal} contas concentram 80% (${fmtBRL(abc.totalA)})`
-    + (EMPRESA !== 'TODAS' || BUSCA ? ' · as duas empresas, sem o filtro da tela' : '');
-  const linhas = abc.contas.filter((c) => c.classe === 'A');
-  document.getElementById('abc').innerHTML = linhas.length
-    ? linhas.map((c) => `<tr>
-        <td>${esc(c.nome)}</td>
-        <td class="muted">${esc(c.grupo)}</td>
-        <td class="num">${fmtBRL(c.total)}</td>
-        <td class="num muted">${fmtPct(c.acumulado)}</td>
-        <td><span class="pill classe-${c.classe}">${c.classe}</span></td>
-      </tr>`).join('')
-    : '<tr><td colspan="5" class="empty">Sem dados.</td></tr>';
-}
-
+// ---------- bloco fora do total ----------
 function renderFora() {
   const ex = DADOS.excluidos || [];
   const painel = document.getElementById('painelFora');
@@ -435,10 +365,7 @@ function render() {
   const total = arv.reduce((s, g) => s + g.t, 0);
   kpis(arv);
   renderAlertas();
-  chartGrupos(arv);
-  chartSerie();
   renderArvore(arv, total);
-  renderABC();
   renderFora();
   window.__arv = arv;   // usado pelo botão de CSV
 }
