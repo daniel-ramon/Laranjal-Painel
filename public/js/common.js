@@ -97,6 +97,10 @@ function sidebar(active) {
     <nav class="nav">
       <a href="nordestao.html" class="${active === 'nordestao' ? 'active' : ''}"><span class="ico">◧</span>Nordestão</a>
     </nav>
+    <div class="nav-label">COMPRAS</div>
+    <nav class="nav">
+      <a href="cargas.html" class="${active === 'cargas' ? 'active' : ''}"><span class="ico">📦</span>Cargas Soares</a>
+    </nav>
     <div class="nav-label">COMERCIAL</div>
     <nav class="nav">
       <a href="vendas.html" class="${active === 'vendas' ? 'active' : ''}"><span class="ico">📈</span>Vendas</a>

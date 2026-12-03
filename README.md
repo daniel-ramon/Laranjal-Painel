@@ -14,6 +14,12 @@ Depois abra no navegador: http://localhost:3300
 - **Visão geral:** cards de Atrasados, Vencem hoje e Próximos vencimentos, com quebra por empresa (AK/JRF).
 - **Contas a pagar:** KPIs clicáveis (Vencidos, Vencem hoje, Vencem esta semana, Pagos) que filtram a
   lista; lista ordenada do vencimento mais próximo ao mais distante; seletor de mês (‹ ›).
+- **Cargas Soares:** uma linha por caminhão da Transfrutas Soares, montada a partir do contas a
+  pagar. Mercadoria vem do fornecedor 612 e o frete do 176 (configurável em `CARGAS`, `src/config.js`).
+  Mostra, por carga, o dia, o motorista (lido do histórico), o vencimento, o total, o que já foi
+  adiantado ao motorista e o saldo em aberto. A baixa parcial do frete aparece no ERP como
+  desdobramento: o título original (`CODCOB='DESD'`) é descartado e as duas parcelas de mesma nota —
+  a baixada e a aberta — são somadas na mesma linha. Clique na linha para ver os títulos.
 
 ## Como conecta
 - **Driver JDBC** (sem Oracle Instant Client): o Node chama um programa Java (`java/OraRunner`)

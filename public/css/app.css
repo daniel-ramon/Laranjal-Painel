@@ -120,7 +120,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .emp-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; }
 .emp-AK { color: var(--ak); background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.3); }
 .emp-JRF { color: var(--jrf); background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); }
-.pill { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+.pill { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
 .pill.vencido { color: #fca5a5; background: rgba(239,68,68,.14); }
 .pill.vence_hoje { color: #fcd34d; background: rgba(245,158,11,.16); }
 .pill.vence_semana { color: #fdba74; background: rgba(249,115,22,.14); }
@@ -614,3 +614,12 @@ table.dre-tree td { vertical-align: middle; }
 .tbl-scroll { overflow-x: auto; }
 .tbl-scroll table.dre-tree { min-width: 980px; }
 .tbl-scroll table.itens { min-width: 900px; }
+
+/* ===== Cargas (mercadoria + frete por caminhão) ===== */
+tbody tr.click { cursor: pointer; }
+tbody tr.det > td { background: var(--bg-elev); padding: 10px 16px 14px; }
+tbody tr.det:hover { background: var(--bg-elev); }
+.subtab { background: transparent; }
+.subtab td { padding: 7px 10px; font-size: 12.5px; border-bottom: 1px solid var(--border-soft); }
+.subtab tr:last-child td { border-bottom: 0; }
+.subtab tr:hover { background: transparent; }

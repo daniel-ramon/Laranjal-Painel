@@ -193,6 +193,22 @@ const BRADESCO = {
 };
 
 
+// ===== Página Cargas (fornecedor Transfrutas Soares) =====
+// Cada caminhão gera dois títulos no contas a pagar: a mercadoria no fornecedor
+// 612 e o frete no 176. O frete costuma ter baixa parcial (a parte paga ao
+// motorista na descarga), que no ERP vira duas parcelas com o mesmo número de
+// nota — uma baixada e outra em aberto com o saldo do fornecedor.
+const CARGAS = {
+  fornecedores: {
+    mercadoria: parseInt(process.env.CARGAS_FORN_MERCADORIA || '612', 10),
+    frete: parseInt(process.env.CARGAS_FORN_FRETE || '176', 10),
+  },
+  // Início do novo regime (um título por carta de frete). Antes disso o controle
+  // era feito em planilha e os lançamentos no ERP eram agrupados, então não vale
+  // a pena trazer para esta tela.
+  inicio: process.env.CARGAS_INICIO || '2026-11-01',
+};
+
 // ===== Página Despesas (DRE analítico) =====
 // Reproduz o relatório analítico de despesas do Bspac9740 (Balancete/DRE) nas
 // duas bases. Regras de apuração CONFERIDAS contra o relatório do sistema
@@ -323,5 +339,6 @@ module.exports = {
   EMPRESAS,
   PARCEIROS_INTERNOS,
   CPAGAR,
+  CARGAS,
   DRE,
 };

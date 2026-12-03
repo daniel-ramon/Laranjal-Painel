@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cargas Soares</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="side"></div>
+  <div class="main">
+    <div class="topbar">
+      <h1>Cargas Soares</h1>
+      <div class="sub">Mercadoria e frete de cada caminhão, direto do contas a pagar — clique na linha para ver os títulos</div>
+    </div>
+    <div class="controls">
+      <label class="dtlbl">De <input id="dtIni" class="sel" type="date" title="Emissão do título (dia da carga) a partir de" /></label>
+      <label class="dtlbl">Até <input id="dtFim" class="sel" type="date" title="Emissão do título (dia da carga) até" /></label>
+      <button id="aplicar" class="sel btn-aplicar" type="button">Aplicar</button>
+      <input id="busca" class="busca" type="search" placeholder="Buscar motorista, nota ou histórico…" />
+      <label class="dtlbl"><input id="soAberto" type="checkbox" /> só com saldo em aberto</label>
+      <span class="badge-modo" id="modo"></span>
+    </div>
+    <div class="content">
+      <div class="statbar" id="stats"></div>
+      <div class="viewbar">
+        <div class="segbar" id="seg">
+          <button data-v="frete" class="on">Frete</button>
+          <button data-v="mercadoria">Mercadoria</button>
+          <button data-v="pagamentos">Pagamentos de saldo</button>
+        </div>
+        <span class="muted" id="dica"></span>
+      </div>
+      <div id="extra"></div>
+      <div class="panel">
+        <div class="phead">
+          <div class="ttl" id="ptitulo">Fretes <span class="muted" id="cont"></span></div>
+          <div class="muted" id="ptotal"></div>
+        </div>
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="js/common.js"></script>
+  <script src="js/cargas.js"></script>
+</body>
+</html>

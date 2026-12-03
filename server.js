@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { PORT, USE_MOCK, EMPRESAS } = require('./src/config');
+const { PORT, USE_MOCK, EMPRESAS, CARGAS } = require('./src/config');
 const { buscarTitulos, buscarTitulosPorPeriodo } = require('./src/queries');
 const { agregar, monthRange } = require('./src/status');
 const nordestao = require('./src/nordestao');
@@ -10,6 +10,7 @@ const adiantamentos = require('./src/adiantamentos');
 const vendas = require('./src/vendas');
 const entregas = require('./src/entregas');
 const bradesco = require('./src/bradesco');
+const cargas = require('./src/cargas');
 const dre = require('./src/dre');
 const dreAlertas = require('./src/dre-alertas');
 const dreIA = require('./src/dre-ia');
@@ -197,6 +198,22 @@ app.get('/api/bradesco', (req, res) => {
     res.json(bradesco.consultar(ini, fim, { demo }));
   } catch (e) {
     res.status(500).json({ ok: false, erro: String(e.message || e) });
+  }
+});
+
+// ===== Cargas do fornecedor (mercadoria + frete da Transfrutas Soares) =====
+// Período filtra pela EMISSÃO do título (= dia da carga). O padrão começa no
+// início do novo regime de lançamento, configurado em CARGAS.inicio.
+app.get('/api/cargas', async (req, res) => {
+  try {
+    const ini = validarData(req.query.ini, CARGAS.inicio);
+    const fim = validarData(req.query.fim, hojeISO());
+    const dados = await cargas.listar(ini, fim, hojeISO());
+    res.json(Object.assign({ modo: USE_MOCK ? 'exemplo' : 'oracle' }, dados, {
+      empresas: EMPRESAS.map((e) => ({ id: e.id, nome: e.nome, cor: e.cor })),
+    }));
+  } catch (e) {
+    res.status(500).json({ erro: String(e.message || e) });
   }
 });
 
