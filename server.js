@@ -2,7 +2,9 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { PORT, USE_MOCK, EMPRESAS, CARGAS } = require('./src/config');
+const cookieSession = require('cookie-session');
+const { PORT, USE_MOCK, EMPRESAS, CARGAS, AUTH } = require('./src/config');
+const auth = require('./src/auth');
 const { buscarTitulos, buscarTitulosPorPeriodo } = require('./src/queries');
 const { agregar, monthRange } = require('./src/status');
 const nordestao = require('./src/nordestao');
@@ -17,7 +19,58 @@ const dreIA = require('./src/dre-ia');
 
 const app = express();
 app.use(express.json());
+app.use(cookieSession({
+  name: AUTH.cookieName,
+  keys: [AUTH.sessionSecret],
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: AUTH.cookieSecure,
+  maxAge: AUTH.maxAgeMs,
+}));
+
+// ===== Login / sessão (rotas públicas, antes do porteiro) =====
+app.post('/api/login', (req, res) => {
+  const { usuario, senha } = req.body || {};
+  const u = auth.verificar(usuario, senha);
+  if (!u) return res.status(401).json({ ok: false, erro: 'usuário ou senha inválidos' });
+  req.session.usuario = u.usuario;
+  req.session.papel = u.papel;
+  res.json({ ok: true, usuario: u.usuario, papel: u.papel, home: auth.home(u.papel) });
+});
+app.post('/api/logout', (req, res) => { req.session = null; res.json({ ok: true }); });
+app.get('/api/me', (req, res) => {
+  const s = req.session;
+  if (s && s.usuario) {
+    return res.json({
+      autenticado: true, usuario: s.usuario, papel: s.papel,
+      admin: auth.ehAdmin(s.papel), paginas: auth.paginasDoPapel(s.papel), home: auth.home(s.papel),
+    });
+  }
+  res.json({ autenticado: false });
+});
+
+// ===== Porteiro: controla páginas e APIs por papel (antes do static) =====
+app.use(auth.porteiro);
 app.use(express.static(path.join(__dirname, 'public')));
+
+// ===== Gestão de usuários (somente admin — garantido pelo porteiro) =====
+app.get('/api/usuarios', (req, res) => res.json({ ok: true, usuarios: auth.listar() }));
+app.post('/api/usuarios', (req, res) => {
+  try { res.json({ ok: true, usuario: auth.criar(req.body || {}) }); }
+  catch (e) { res.status(400).json({ ok: false, erro: String(e.message || e) }); }
+});
+app.put('/api/usuarios/:usuario', (req, res) => {
+  try { res.json({ ok: true, usuario: auth.atualizar(req.params.usuario, req.body || {}) }); }
+  catch (e) { res.status(400).json({ ok: false, erro: String(e.message || e) }); }
+});
+app.delete('/api/usuarios/:usuario', (req, res) => {
+  try {
+    if (req.session.usuario && req.session.usuario.toLowerCase() === String(req.params.usuario).toLowerCase()) {
+      return res.status(400).json({ ok: false, erro: 'você não pode excluir o próprio usuário logado.' });
+    }
+    res.json(auth.remover(req.params.usuario));
+  } catch (e) { res.status(400).json({ ok: false, erro: String(e.message || e) }); }
+});
 
 function mesPadrao() {
   const d = new Date();
@@ -246,6 +299,9 @@ app.get('/api/dre/analise', async (req, res) => {
 });
 
 app.get('/', (req, res) => res.redirect('/index.html'));
+
+// Cria o admin inicial (a partir do .env) se ainda não houver nenhum usuário.
+auth.semearAdmin();
 
 app.listen(PORT, () => {
   console.log(`Painel CP rodando em http://localhost:${PORT}  (modo: ${USE_MOCK ? 'EXEMPLO' : 'ORACLE'})`);

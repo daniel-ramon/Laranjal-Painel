@@ -113,9 +113,54 @@ function sidebar(active) {
     <nav class="nav">
       <a href="entregas.html" class="${active === 'entregas' ? 'active' : ''}"><span class="ico">⛟</span>Entregas</a>
     </nav>
-    <div class="foot">AK Hortifruti · JRF Laranjal</div>
+    <div class="nav-label" data-admin hidden>ADMINISTRAÇÃO</div>
+    <nav class="nav" data-admin hidden>
+      <a href="usuarios.html" class="${active === 'usuarios' ? 'active' : ''}"><span class="ico">👤</span>Usuários</a>
+    </nav>
+    <div class="sess-foot">
+      <div class="sess-user" id="sessUser"></div>
+      <button type="button" id="sairBtn" class="sair-btn" hidden>Sair</button>
+      <div class="foot">AK Hortifruti · JRF Laranjal</div>
+    </div>
   </aside>`;
 }
+// Ajusta o menu conforme o usuário logado (papel): esconde o que ele não pode
+// ver, revela a área de admin, mostra o nome e liga o botão Sair. É só cosmético
+// — o bloqueio real é no servidor (porteiro).
+async function aplicarSessao() {
+  let me;
+  try { me = await (await fetch('/api/me')).json(); } catch (_) { return; }
+  if (!me || !me.autenticado) { location.href = '/login.html'; return; }
+
+  const su = document.getElementById('sessUser');
+  if (su) su.textContent = me.usuario + (me.admin ? ' · admin' : '');
+
+  if (me.admin) document.querySelectorAll('[data-admin]').forEach((e) => { e.hidden = false; });
+
+  const permitidas = me.paginas || [];
+  document.querySelectorAll('.sidebar nav.nav a[href]').forEach((a) => {
+    if (permitidas.includes(a.getAttribute('href'))) return;
+    const nav = a.closest('nav.nav');
+    a.remove();
+    if (nav && !nav.querySelector('a')) {
+      const label = nav.previousElementSibling;
+      if (label && label.classList.contains('nav-label')) label.remove();
+      nav.remove();
+    }
+  });
+
+  const sb = document.getElementById('sairBtn');
+  if (sb) {
+    sb.hidden = false;
+    sb.onclick = async () => {
+      try { await fetch('/api/logout', { method: 'POST' }); } catch (_) {}
+      location.href = '/login.html';
+    };
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.querySelector('.sidebar')) aplicarSessao();
+});
 function monthPicker(mes, onChange) {
   const wrap = el(`<div class="month-picker">
     <button data-d="-1">‹</button>

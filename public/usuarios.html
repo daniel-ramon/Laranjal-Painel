@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Usuários — Painel CP</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="side"></div>
+  <div class="main">
+    <div class="topbar">
+      <h1>Usuários</h1>
+      <div class="sub">Controle de acesso ao painel · papéis: admin (tudo) e entregas (só a página de Entregas)</div>
+    </div>
+    <div class="content">
+      <div class="panel">
+        <div class="phead"><div class="ttl">Novo usuário</div></div>
+        <div class="form-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:4px 2px 2px">
+          <label class="dtlbl">Usuário <input id="nUsuario" class="sel" type="text" placeholder="ex.: joao" /></label>
+          <label class="dtlbl">Senha <input id="nSenha" class="sel" type="password" placeholder="mín. 4 caracteres" /></label>
+          <label class="dtlbl">Papel
+            <select id="nPapel" class="sel">
+              <option value="entregas">entregas (só Entregas)</option>
+              <option value="admin">admin (tudo)</option>
+            </select>
+          </label>
+          <button id="addBtn" class="sel btn-aplicar" type="button">Adicionar</button>
+          <span id="msg" class="up-status"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="phead"><div class="ttl">Usuários cadastrados <span class="muted" id="cont"></span></div></div>
+        <table>
+          <thead><tr>
+            <th>USUÁRIO</th><th>PAPEL</th><th>NOVA SENHA</th><th class="num">AÇÕES</th>
+          </tr></thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/usuarios.js"></script>
+</body>
+</html>

@@ -322,8 +322,23 @@ DRE.mapaGrupos = (() => {
 })();
 DRE.grupoCanonico = (empresaId, codgrupo) =>
   DRE.mapaGrupos.get(empresaId + ':' + Number(codgrupo)) || null;
+// ===== Autenticação / login =====
+const AUTH = {
+  usersFile: path.join(__dirname, '..', 'data', 'users.json'),
+  sessionSecret: process.env.SESSION_SECRET || 'troque-este-segredo-no-env',
+  cookieName: 'painelcp_sess',
+  // 12h de sessão
+  maxAgeMs: parseInt(process.env.SESSION_MAX_AGE_H || '12', 10) * 60 * 60 * 1000,
+  // cookie 'secure' só sob HTTPS; em HTTP na LAN fica false
+  cookieSecure: String(process.env.SESSION_SECURE || 'false').toLowerCase() === 'true',
+  // admin inicial semeado na 1ª execução, só se ainda não houver NENHUM usuário
+  seedUser: (process.env.ADMIN_SEED_USER || '').trim(),
+  seedPass: process.env.ADMIN_SEED_PASS || '',
+};
+
 module.exports = {
   PORT: parseInt(process.env.PORT || '3300', 10),
+  AUTH,
   PYTHON_BIN,
   NORDESTAO,
   ADIANT_EMAIL,

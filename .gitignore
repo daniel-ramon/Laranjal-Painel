@@ -25,6 +25,7 @@ venv/
 *.egg-info/
 
 # ===== Dados / saída gerados em runtime =====
+data/
 extrato-bradesco/data/
 extrato-bradesco/out/
 extrato-bradesco/logs/

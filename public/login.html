@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entrar — Painel CP</title>
+  <link rel="stylesheet" href="css/app.css" />
+  <style>
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .login-card { width: 100%; max-width: 360px; background: var(--panel, #11161d); border: 1px solid var(--border, #263040);
+      border-radius: 14px; padding: 26px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+    .login-brand { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .login-brand b { font-size: 20px; letter-spacing: .5px; }
+    .login-brand span { color: var(--muted, #8a97a8); font-size: 13px; }
+    .login-card label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted, #8a97a8); }
+    .login-card input { background: var(--bg, #0b0f14); border: 1px solid var(--border, #263040); color: var(--text, #e7edf3);
+      border-radius: 9px; padding: 11px 12px; font-size: 15px; outline: none; }
+    .login-card input:focus { border-color: var(--ak, #2dd4bf); }
+    .login-card button { margin-top: 6px; background: var(--ak, #2dd4bf); color: #04221d; border: 0; border-radius: 9px;
+      padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .login-card button:disabled { opacity: .6; cursor: default; }
+    .login-erro { color: var(--red, #ef4444); font-size: 13px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="login-brand"><b>O LARANJAL</b><span>Painel</span></div>
+      <label>Usuário
+        <input id="usuario" name="username" autocomplete="username" autofocus required />
+      </label>
+      <label>Senha
+        <input id="senha" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" id="btn">Entrar</button>
+      <div class="login-erro" id="erro"></div>
+    </form>
+  </div>
+  <script>
+    const form = document.getElementById('loginForm');
+    const erro = document.getElementById('erro');
+    const btn = document.getElementById('btn');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      erro.textContent = '';
+      btn.disabled = true;
+      const usuario = document.getElementById('usuario').value.trim();
+      const senha = document.getElementById('senha').value;
+      try {
+        const r = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, senha }),
+        });
+        const j = await r.json().catch(() => ({ ok: false, erro: 'resposta inválida' }));
+        if (!r.ok || !j.ok) throw new Error(j.erro || ('HTTP ' + r.status));
+        location.href = '/' + (j.home || 'index.html');
+      } catch (err) {
+        erro.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
