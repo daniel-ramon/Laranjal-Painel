@@ -64,9 +64,16 @@ def main() -> int:
 
     settings = get_settings()
 
-    # Cheque especial disponivel (produto "LIMITE A UTILIZAR" da API de Saldo).
-    # So existe no modo API; no demo (payload do extrato) fica None.
+    # Produtos da API de Saldo. So existem no modo API; no demo ficam None.
+    #   cheque_especial_disponivel = "LIMITE A UTILIZAR"
+    #   saldo_conta_corrente       = "+ CTA CORRENTE" (igual ao saldo do extrato)
+    #   saldo_investimento         = "+ INVEST. FACIL" (aplicacao automatica)
+    #   saldo_total                = "SALDO TOTAL" (conta + aplicacao; e o que o
+    #                                app do banco mostra em destaque)
     cheque_especial_disponivel = None
+    saldo_conta_corrente = None
+    saldo_investimento = None
+    saldo_total = None
 
     try:
         if args.payload:
@@ -89,6 +96,13 @@ def main() -> int:
                     try:
                         saldos = parse_saldos(cli.consultar_saldo())
                         cheque_especial_disponivel = saldos.get("LIMITE A UTILIZAR")
+                        saldo_conta_corrente = saldos.get("+ CTA CORRENTE")
+                        saldo_investimento = saldos.get("+ INVEST. FACIL")
+                        if saldo_investimento is None:
+                            saldo_investimento = saldos.get("INVEST FACIL BRADESCO")
+                        saldo_total = saldos.get("SALDO TOTAL")
+                        if saldo_total is None:
+                            saldo_total = saldos.get("= TOTAL DE RECURSOS")
                     except Exception:  # noqa: BLE001
                         cheque_especial_disponivel = None
             except (AuthError, ExtratoHTTPError, ExtratoAPIError) as exc:
@@ -116,6 +130,9 @@ def main() -> int:
         "debitos": _f(extrato.debitos),
         "saldo_final": _f(extrato.saldo_final),
         "cheque_especial_disponivel": _f(cheque_especial_disponivel),
+        "saldo_total": _f(saldo_total),
+        "saldo_conta_corrente": _f(saldo_conta_corrente),
+        "saldo_investimento": _f(saldo_investimento),
         "lancamentos": [_lanc(l) for l in extrato.lancamentos],
         "futuros": [_lanc(l) for l in extrato.futuros],
         "mensagens": extrato.mensagens,

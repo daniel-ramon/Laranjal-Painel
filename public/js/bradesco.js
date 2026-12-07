@@ -103,17 +103,29 @@ function render() {
   aviso.className = 'aviso info';
   aviso.textContent = (d.mensagens || []).join(' · ');
 
-  // ---- KPIs: saldo atual é o destaque ----
+  // ---- KPIs ----
   const anteriorSub = d.data_saldo_anterior ? ('em ' + fmtData(d.data_saldo_anterior)) : '';
-  let kpisHtml =
-    kpiCard('', 'Saldo atual', d.saldo_final, 'blue', `ao fim de ${fmtData(d.periodo.fim)}`, false) +
+  let kpisHtml = '';
+  // Saldo total (conta corrente + Invest Fácil) — é o número que o app do banco
+  // mostra em destaque. Só vem no modo API (produtos da API de Saldo); quando
+  // existe, o card seguinte vira "Conta corrente" para deixar claro que o
+  // saldo do extrato é só o movimento da conta, sem a aplicação.
+  if (d.saldo_total != null) {
+    kpisHtml += kpiCard('', 'Saldo total', d.saldo_total, 'blue', 'conta corrente + Invest Fácil', false);
+  }
+  kpisHtml +=
+    kpiCard('', d.saldo_total != null ? 'Conta corrente' : 'Saldo atual', d.saldo_final,
+      d.saldo_total != null ? 'ak' : 'blue', `ao fim de ${fmtData(d.periodo.fim)}`, false) +
     kpiCard('', 'Saldo anterior', d.saldo_anterior, 'amber', anteriorSub, false) +
     kpiCard('creditos', 'Créditos', d.creditos, 'green', `${fmtNum(d.lancamentos.filter(l => l.credito).length)} lanç.`, true) +
     kpiCard('debitos', 'Débitos', -Math.abs(d.debitos), 'red', `${fmtNum(d.lancamentos.filter(l => !l.credito).length)} lanç.`, true);
-  // Cheque especial disponível (produto "LIMITE A UTILIZAR" da API de Saldo).
-  // Só vem no modo API; em demonstração é null e o card não aparece.
+  // Aplicação automática (Invest Fácil) e cheque especial — só no modo API;
+  // em demonstração são null e os cards não aparecem.
+  if (d.saldo_investimento != null) {
+    kpisHtml += kpiCard('', 'Invest Fácil', d.saldo_investimento, 'violet', 'aplicação automática', false);
+  }
   if (d.cheque_especial_disponivel != null) {
-    kpisHtml += kpiCard('', 'Cheque esp. disponível', d.cheque_especial_disponivel, 'violet', 'limite a utilizar', false);
+    kpisHtml += kpiCard('', 'Cheque esp. disponível', d.cheque_especial_disponivel, 'amber', 'limite a utilizar', false);
   }
   document.getElementById('kpis').innerHTML = kpisHtml;
   document.querySelectorAll('.kpi').forEach((k) => {
