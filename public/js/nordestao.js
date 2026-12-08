@@ -40,6 +40,33 @@ function kpiCard(id, titulo, dados, cls, extra) {
   </div>`;
 }
 
+// Card das últimas 4 antecipações (por data de pagamento). Global: não muda
+// com os filtros de lista. Fica oculto quando não há dados (ex.: modo exemplo).
+function renderUltimas() {
+  const wrap = document.getElementById('ultAntec');
+  const lista = (DADOS && DADOS.ultimasAntecipacoes) || [];
+  if (!lista.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `
+    <div class="panel">
+      <div class="phead">
+        <div class="ttl">Últimas antecipações</div>
+        <div class="muted" style="font-size:12px">por data de pagamento</div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>DATA</th><th class="num">Nº NOTAS</th>
+          <th class="num">MONTANTE</th><th class="num">VALOR LÍQUIDO</th>
+        </tr></thead>
+        <tbody>${lista.map((a) => `<tr>
+          <td>${fmtData(a.data)}</td>
+          <td class="num muted">${fmtNum(a.qtd)}</td>
+          <td class="num">${fmtBRL(a.montante)}</td>
+          <td class="num">${fmtBRL(a.liquido)}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
 function render() {
   const d = DADOS, r = d.resumo;
   document.getElementById('kpis').innerHTML =
@@ -216,6 +243,7 @@ async function carregar() {
   const dataAtual = fmtDataHora(f.atualizadoEm);
   document.getElementById('fonteAtual').textContent = dataAtual ? `· atualizado em ${dataAtual}` : '';
   preencherLojas();
+  renderUltimas();
   render();
 }
 

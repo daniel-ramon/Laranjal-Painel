@@ -65,6 +65,28 @@ function sqlItens(emp, numvenda) {
  ORDER BY m.${m.codProd}`;
 }
 
+// Agrupa o mapa consolidado de adiantamentos (NUMNOTA -> dados) por data de
+// pagamento e devolve as N antecipações mais recentes, com montante (bruto) e
+// valor líquido somados. É global: independe do mês filtrado na lista.
+function ultimasAntecipacoes(ad, n) {
+  const itens = (ad && ad.itens) || {};
+  const porData = new Map();
+  for (const k of Object.keys(itens)) {
+    const r = itens[k];
+    const data = r && r.dataPagamento;
+    if (!data) continue;
+    const g = porData.get(data) || { data, qtd: 0, montante: 0, liquido: 0 };
+    g.qtd += 1;
+    g.montante += Number(r.montante) || 0;
+    g.liquido += Number(r.valorLiquidoArq) || 0;
+    porData.set(data, g);
+  }
+  return [...porData.values()]
+    .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0))
+    .slice(0, n || 4)
+    .map((g) => ({ data: g.data, qtd: g.qtd, montante: round2(g.montante), liquido: round2(g.liquido) }));
+}
+
 // Calcula desconto (composto) do adiantamento e o valor recebido estimado.
 function calcAdiantamento(valorTotal, taxaMes, dias) {
   if (!valorTotal || taxaMes == null || dias == null) return null;
@@ -129,6 +151,7 @@ async function listar(iniISO, fimISO) {
     ini: iniISO,
     fim: fimISO,
     titulos,
+    ultimasAntecipacoes: ultimasAntecipacoes(ad, 4),
     resumo: {
       qtd: titulos.length, valor: soma(titulos),
       adiantados: { qtd: adiantados.length, valor: soma(adiantados), recebidoEst, descontoEst },
