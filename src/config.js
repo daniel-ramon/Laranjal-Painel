@@ -218,7 +218,8 @@ const CARGAS = {
 //      original é substituído pelas parcelas novas e contaria em dobro;
 //   3) fora as contas com CONTA.EXIBIRBALANCETE='N' (é o que explica a ausência
 //      dos grupos 8 - receitas/despesas financeiras e 101 - compensações);
-//   4) valor = VPAGO (o que efetivamente saiu), não VALOR.
+//   4) o relatório soma VALOR (valor de face do título); a página soma VPAGO
+//      de propósito, para mostrar o desembolso real — ver regras.usarVpago.
 //
 // Unificação entre as bases: os grupos 1..13 e 100..102 têm o MESMO código nas
 // duas, mas 14 e 103..106 estão trocados. Por isso o de-para explícito abaixo.
@@ -246,14 +247,17 @@ const DRE = {
   regras: {
     excluirDesdobrados: true,
     respeitarExibirBalancete: true,
-    // O Bspac9740 soma VALOR (valor de face do título), não VPAGO (o que saiu
-    // do caixa). Confirmado contra o sintético de 26/11/2026 09:53, AK filial
-    // 02, 01/11 a 26/11: os grupos 3, 7 e 10 só fecham com VALOR — p.ex. o
-    // lançamento 27233/1 (folha de outubro) tem VALOR 49.703,50 e VPAGO
-    // 49.557,60, e o relatório conta os 49.703,50.
-    // Mude para true se quiser acompanhar o desembolso real em vez do
-    // relatório; a diferença é pequena (33 lançamentos em 2.102 de ago a nov).
-    usarVpago: false,
+    // A tela mostra o DESEMBOLSO REAL: VPAGO, não VALOR. O valor pago pode
+    // divergir do valor de face do título por desconto obtido ou por juros e
+    // multa de atraso, e é o que de fato saiu do caixa.
+    // Consequência conhecida: o sintético do sistema (Bspac9740) soma VALOR,
+    // então os totais da página ficam alguns reais abaixo ou acima dele —
+    // p.ex. o lançamento 27233/1 (folha de outubro) tem VALOR 49.703,50 e
+    // VPAGO 49.557,60, e o relatório conta os 49.703,50. De ago a nov/2026
+    // isso afetou 33 lançamentos em 2.102. No detalhe de cada lançamento a
+    // página marca a diferença, com o valor do título no título da marca.
+    // Mude para false para voltar a reproduzir o relatório do sistema.
+    usarVpago: true,
   },
 
   // O DRE do sistema separa INVESTIMENTO de DESPESA: o grupo 1 sai na linha

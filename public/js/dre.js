@@ -190,7 +190,7 @@ function linhaLancamentos(c) {
     <table class="itens">
       <thead><tr>
         <th>EMPRESA</th><th>PAGO EM</th><th>FORNECEDOR</th><th>HISTÓRICO</th>
-        <th>DOC.</th><th>FUNCIONÁRIO</th><th>VENC.</th><th class="num">VALOR</th>
+        <th>DOC.</th><th>FUNCIONÁRIO</th><th>VENC.</th><th class="num">PAGO</th>
       </tr></thead>
       <tbody>${c.lanc.map((l) => `<tr>
         <td><span class="emp-badge emp-${l.origem}">${l.origem}</span></td>
@@ -201,7 +201,7 @@ function linhaLancamentos(c) {
         <td class="muted">${esc(l.funcionario) || '—'}</td>
         <td class="muted">${fmtData(l.dtvenc)}</td>
         <td class="num">${fmtBRL(l.pago)}${l.difPagamento
-          ? `<span class="dif-pg" title="valor do título ${fmtBRL(l.valor)} · pago ${fmtBRL(l.vpago)}">${
+          ? `<span class="dif-pg" title="valor do título ${fmtBRL(l.valor)} · pago ${fmtBRL(l.vpago)} (${l.difPagamento > 0 ? 'juros/multa' : 'desconto'})">${
               l.difPagamento > 0 ? '+' : ''}${fmtBRL(l.difPagamento)}</span>` : ''}</td>
       </tr>`).join('')}
       <tr class="tot"><td colspan="7">${c.n} lançamento(s)</td><td class="num">${fmtBRL(c.t)}</td></tr>
@@ -340,12 +340,12 @@ async function pedirIA(forcar) {
 // ---------- CSV ----------
 function baixarCSV(arv) {
   const linhas = [['GRUPO', 'CONTA', 'CODCONTA', 'EMPRESA', 'PAGO EM', 'VENCIMENTO', 'FORNECEDOR',
-    'HISTORICO', 'DOCUMENTO', 'LANCAMENTO', 'FUNCIONARIO', 'VALOR', 'VALOR PAGO']];
+    'HISTORICO', 'DOCUMENTO', 'LANCAMENTO', 'FUNCIONARIO', 'VALOR TITULO', 'VALOR PAGO']];
   arv.forEach((g) => g.contas.forEach((c) => c.lanc.forEach((l) => {
     linhas.push([g.nome, c.nome, c.codconta, l.origem, l.dtpago, l.dtvenc, l.fornecedor,
       l.historico, l.numnota, l.numlanc + '/' + l.prest, l.funcionario || '',
-      String(l.pago.toFixed(2)).replace('.', ','),
-      l.vpago == null ? '' : String(l.vpago.toFixed(2)).replace('.', ',')]);
+      String(l.valor.toFixed(2)).replace('.', ','),
+      String(l.pago.toFixed(2)).replace('.', ',')]);
   })));
   const csv = linhas.map((r) => r.map((v) => {
     const s = String(v == null ? '' : v);

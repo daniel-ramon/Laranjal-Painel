@@ -105,9 +105,11 @@ function normalizar(origem, row) {
     historico: String(row.HISTORICO || '').trim(),
     valor,
     vpago,
-    // o relatório do sistema soma VALOR; VPAGO fica à vista no detalhe quando
-    // difere (juros pagos a mais, desconto obtido a menos)
-    pago: DRE.regras.usarVpago && vpago != null ? vpago : valor,
+    // A tela soma o que saiu do caixa (VPAGO). O VPAGO vazio ou zero em
+    // lançamento já baixado é campo não preenchido, não pagamento de zero
+    // (são todos devoluções de mercadoria, conta 100003, grupo fora do total),
+    // então nesse caso cai para o valor do título.
+    pago: DRE.regras.usarVpago && vpago ? vpago : valor,
     difPagamento: vpago != null && Math.abs(vpago - valor) >= 0.005 ? vpago - valor : 0,
     dtpago: d(row.DTPAGO),
     dtvenc: d(row.DTVENC),
