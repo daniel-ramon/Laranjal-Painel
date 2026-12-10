@@ -45,14 +45,30 @@ function montarSQL(emp) {
   return `SELECT ${campos.join(', ')} FROM ${fromJoin} ${where} ORDER BY t.${c.vencimento}`;
 }
 
+// Normaliza texto para comparação: sem acento, minúsculo, sem espaços nas pontas.
+function norm(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+// Título de devolução de mercadoria do fornecedor Nordestão. Identificado por:
+//  - nome do fornecedor contém "nordestao" (ex.: SUPERMERCADO NORDESTAO LTDA;
+//    NÃO casa com NORDESTE ATACAREJO, que é outra rede), E
+//  - histórico começa com "devolucao de mercadoria" (padrão do ERP para
+//    devoluções; esse histórico só ocorre para o fornecedor Nordestão).
+function ehDevolucaoNordestao(fornecedor, historico) {
+  return norm(fornecedor).includes('nordestao')
+    && norm(historico).startsWith('devolucao de mercadoria');
+}
+
 function normalizar(origem, row) {
   const d = (v) => (v ? new Date(v).toISOString().slice(0, 10) : null);
+  const fornecedor = row.FORNECEDOR || ('Fornecedor ' + row.CODFORNEC);
   return {
     origem,
     numlanc: row.NUMLANC,
     filial: row.FILIAL,
     codfornec: row.CODFORNEC,
-    fornecedor: row.FORNECEDOR || ('Fornecedor ' + row.CODFORNEC),
+    fornecedor,
     numnota: row.NUMNOTA,
     valor: Number(row.VALOR) || 0,
     vpago: Number(row.VPAGO) || 0,
@@ -63,6 +79,7 @@ function normalizar(origem, row) {
     status: row.STATUS,
     pago: !!(row.DTBAIXA || row.DTPAGO),   // pago = tem baixa OU data de pagamento
     historico: row.HISTORICO,
+    devolNordestao: ehDevolucaoNordestao(fornecedor, row.HISTORICO),
   };
 }
 
@@ -107,4 +124,4 @@ async function buscarTitulosPorPeriodo(iniS, fimS) {
   return buscarPorRange(iniS, diaSeguinteISO(fimS));
 }
 
-module.exports = { buscarTitulos, buscarTitulosPorPeriodo, montarSQL };
+module.exports = { buscarTitulos, buscarTitulosPorPeriodo, montarSQL, ehDevolucaoNordestao };

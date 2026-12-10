@@ -125,7 +125,13 @@ app.get('/api/contas', async (req, res) => {
     // Padrão: 1º dia do mês corrente até hoje.
     const ini = validarData(req.query.ini, primeiroDiaMes());
     const fim = validarData(req.query.fim, hojeISO());
-    const titulos = await buscarTitulosPorPeriodo(ini, fim);
+    let titulos = await buscarTitulosPorPeriodo(ini, fim);
+    // Checkbox "Sem devoluções Nordestão": remove os títulos de devolução de
+    // mercadoria do fornecedor Nordestão antes de agregar, para a lista E os
+    // totais (KPIs) desconsiderarem esses valores.
+    if (String(req.query.semDevNordestao) === '1') {
+      titulos = titulos.filter((t) => !t.devolNordestao);
+    }
     const ag = agregar(titulos);
     res.json({
       ini, fim, modo: USE_MOCK ? 'exemplo' : 'oracle',

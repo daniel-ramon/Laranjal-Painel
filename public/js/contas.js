@@ -10,6 +10,7 @@ let DADOS = null;
 let FILTRO = null;      // 'vencidos' | 'hoje' | 'semana' | 'pagos' | null
 let EMPRESA = 'TODAS';  // 'TODAS' | 'AK' | 'JRF'
 let BUSCA = '';         // texto de busca
+let SEM_DEVOL = false;  // oculta devoluções de mercadoria do fornecedor Nordestão
 
 const LABEL = { vencidos: 'Vencidos', hoje: 'Vencem hoje', semana: 'Vencem esta semana', pagos: 'Pagos' };
 const PILL = { vencido: 'Vencido', vence_hoje: 'Vence hoje', vence_semana: 'Esta semana', proximo: 'Próximo', pago: 'Pago' };
@@ -102,7 +103,8 @@ function render() {
 }
 
 async function carregar() {
-  DADOS = await api(`/api/contas?ini=${INI}&fim=${FIM}`);
+  const semDev = SEM_DEVOL ? '&semDevNordestao=1' : '';
+  DADOS = await api(`/api/contas?ini=${INI}&fim=${FIM}${semDev}`);
   document.getElementById('modo').textContent = DADOS.modo === 'exemplo' ? '● dados de exemplo' : '● Oracle';
   document.getElementById('legend').innerHTML = legendaEmpresas(DADOS.empresas);
   render();
@@ -128,6 +130,12 @@ document.getElementById('empresaSel').addEventListener('change', (e) => {
 document.getElementById('busca').addEventListener('input', (e) => {
   BUSCA = e.target.value.trim();
   if (DADOS) render();
+});
+// Devoluções Nordestão: recarrega do servidor para os totais (KPIs) também
+// desconsiderarem os títulos ocultados.
+document.getElementById('semDevol').addEventListener('change', (e) => {
+  SEM_DEVOL = e.target.checked;
+  carregar().catch((err) => { document.getElementById('lista').innerHTML = `<tr><td colspan="9" class="empty">Falha: ${err.message}</td></tr>`; });
 });
 
 carregar().catch((e) => { document.getElementById('lista').innerHTML = `<tr><td colspan="9" class="empty">Falha: ${e.message}</td></tr>`; });

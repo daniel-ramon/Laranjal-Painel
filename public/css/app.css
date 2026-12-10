@@ -140,6 +140,8 @@ td.hist { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow
 /* ===== Filtro por datas (Nordestão) ===== */
 .dtlbl { display: inline-flex; align-items: center; gap: 7px; color: var(--text-dim); font-size: 13px; }
 .dtlbl .sel { height: 38px; }
+.chklbl { display: inline-flex; align-items: center; gap: 7px; color: var(--text-dim); font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap; }
+.chklbl input { width: 15px; height: 15px; accent-color: var(--ak); cursor: pointer; }
 .btn-aplicar { cursor: pointer; font-weight: 600; color: var(--text); background: var(--card); }
 .btn-aplicar:hover { border-color: var(--accent); }
 
