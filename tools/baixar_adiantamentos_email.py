@@ -8,9 +8,12 @@ costuma ter varias respostas de alinhamento e o ultimo arquivo e o atualizado.
 Os anexos anteriores da mesma thread sao ignorados. A caixa e aberta em modo
 somente-leitura: nao marca nada como lido nem altera o e-mail.
 
-Dedup entre execucoes por conteudo: se o arquivo ja existe na pasta e e
-identico, nao reescreve; caso o nome ja exista com conteudo diferente (correcao
-reenviada com o mesmo nome), sobrescreve com a versao mais recente.
+Dedup entre execucoes por conteudo: se um arquivo IDENTICO ja existe na pasta
+(em qualquer variante de nome), nao reescreve. Se o nome ja existe com conteudo
+DIFERENTE, NAO sobrescreve — grava numa variante " (2)", " (3)", ... e preserva
+os dois. Isso e essencial porque o financeiro reusa o mesmo nome de anexo (ex.:
+"Relatorio de antecipacao.xlsx") em remessas de meses diferentes; sobrescrever
+apagaria as notas da remessa anterior (que o parser junta por numero de nota).
 
 Credenciais e filtros vem por VARIAVEIS DE AMBIENTE (nunca na linha de comando,
 para a senha nao aparecer na lista de processos):
@@ -118,6 +121,28 @@ def _xlsx_da_msg(msg) -> list[tuple[str, bytes]]:
     return anexos
 
 
+def _grava_sem_sobrescrever(destino: Path, nome: str, conteudo: bytes) -> str | None:
+    """Grava o anexo sem destruir um arquivo de conteudo diferente que ja exista
+    com o mesmo nome. Se um arquivo IDENTICO ja existe (no nome base ou numa
+    variante " (n)"), nao faz nada. Se o nome base esta ocupado por conteudo
+    diferente (outra remessa enviada com o mesmo nome de anexo), grava na proxima
+    variante livre " (2)", " (3)", ... Devolve o nome gravado, ou None se nada
+    foi escrito (ja tinhamos o arquivo)."""
+    stem, ext = os.path.splitext(nome)
+    for i in range(1, 51):
+        cand = nome if i == 1 else f"{stem} ({i}){ext}"
+        alvo = destino / cand
+        if not alvo.exists():
+            alvo.write_bytes(conteudo)
+            return cand
+        try:
+            if alvo.read_bytes() == conteudo:
+                return None  # ja temos exatamente este arquivo
+        except Exception:  # noqa: BLE001
+            pass
+    return None  # trava de seguranca: variantes demais, nao insiste
+
+
 def _erro(msg: str) -> int:
     print(json.dumps({"ok": False, "baixados": [], "verificados": 0, "erro": msg[:400]}))
     return 1
@@ -200,18 +225,17 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             pass
 
-    # Grava o(s) anexo(s) da ultima mensagem de cada thread (dedup por conteudo).
+    # Grava o(s) anexo(s) da ultima mensagem de cada thread, sem sobrescrever
+    # arquivos de conteudo diferente (dedup por conteudo; variantes " (n)").
     baixados: list[str] = []
     for info in por_thread.values():
         for nome, conteudo in info["anexos"]:
-            alvo = destino / nome
             try:
-                if alvo.exists() and alvo.read_bytes() == conteudo:
-                    continue  # ja temos exatamente este arquivo
-                alvo.write_bytes(conteudo)  # novo ou correcao de mesmo nome -> sobrescreve
-                baixados.append(nome)
+                gravado = _grava_sem_sobrescrever(destino, nome, conteudo)
             except Exception:  # noqa: BLE001
                 continue
+            if gravado:
+                baixados.append(gravado)
 
     print(json.dumps({"ok": True, "baixados": baixados, "verificados": verificados, "erro": None}, ensure_ascii=False))
     return 0
