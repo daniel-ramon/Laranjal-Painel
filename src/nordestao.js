@@ -140,20 +140,29 @@ async function listar(iniISO, fimISO) {
     };
   });
 
+  // Apenas títulos EM ABERTO (a quitar): sem data de pagamento e sem valor pago.
+  // Casa com o relatório "Contas a Receber" do ERP. Quando um título é antecipado
+  // e liquidado, ele deixa de estar a quitar e sai naturalmente da lista.
+  // A marcação "negociado" (NUMNOTA presente nos relatórios de antecipação —
+  // inclusive os de "Simulação", que servem de base para a antecipação) continua
+  // valendo para os que seguirem em aberto.
+  const emAberto = (t) => !t.dtpago && !(Number(t.vpago) > 0);
+  const titulosAbertos = titulos.filter(emAberto);
+
   // resumo
   const soma = (arr) => round2(arr.reduce((s, t) => s + t.valor, 0));
-  const adiantados = titulos.filter((t) => t.adiantado);
-  const pendentes = titulos.filter((t) => !t.adiantado);
+  const adiantados = titulosAbertos.filter((t) => t.adiantado);
+  const pendentes = titulosAbertos.filter((t) => !t.adiantado);
   const recebidoEst = round2(adiantados.reduce((s, t) => s + (t.adiantamento ? (t.adiantamento.recebidoEst || 0) : 0), 0));
   const descontoEst = round2(adiantados.reduce((s, t) => s + (t.adiantamento ? (t.adiantamento.descontoEst || 0) : 0), 0));
 
   return {
     ini: iniISO,
     fim: fimISO,
-    titulos,
+    titulos: titulosAbertos,
     ultimasAntecipacoes: ultimasAntecipacoes(ad, 4),
     resumo: {
-      qtd: titulos.length, valor: soma(titulos),
+      qtd: titulosAbertos.length, valor: soma(titulosAbertos),
       adiantados: { qtd: adiantados.length, valor: soma(adiantados), recebidoEst, descontoEst },
       pendentes: { qtd: pendentes.length, valor: soma(pendentes) },
     },
